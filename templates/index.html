@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 01 · Architecting Latency Hiding</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<main>
+  <header><div class="app-title"><a class="brand" href="/">DS<span> / LABS</span></a><h1>01 <span>Latency Hiding</span></h1></div><span class="tiny-tag">Python · Flask · JavaScript</span></header>
+  <section class="controls" aria-label="Thiết lập thí nghiệm"><label for="delay">Độ trễ <small>mô phỏng</small></label><select id="delay"><option value="0">0 ms</option><option value="500">500 ms</option><option value="1000" selected>1.000 ms</option><option value="2000">2.000 ms</option><option value="3000">3.000 ms</option></select><div class="presets"><button type="button" id="invalid" class="danger">Điền dữ liệu sai</button><button type="button" id="valid" class="secondary">Điền dữ liệu hợp lệ</button></div><p class="toolbar-hint">Cùng dữ liệu, cùng độ trễ — so sánh thời gian phản hồi.</p></section>
+  <section class="workspace" data-view="server">
+    <section class="forms" aria-label="So sánh hai cách kiểm tra">
+      {% for mode, letter, title, description, flow in [
+        ('server', 'A', 'Kiểm tra tại server', 'Mọi lần gửi đều chờ server kiểm tra dữ liệu.', 'TRÌNH DUYỆT → SERVER → KẾT QUẢ'),
+        ('client', 'B', 'Kiểm tra tại client', 'Dữ liệu sai được phát hiện ngay tại trình duyệt.', 'TRÌNH DUYỆT → KIỂM TRA → KẾT QUẢ')
+      ] %}
+      <article class="card {{ mode }}"><div class="card-heading"><span class="letter">{{ letter }}</span><h2>{{ title }}</h2><span class="badge">{{ 'SERVER' if mode == 'server' else 'CLIENT' }}</span></div><p class="description">{{ description }}</p><p class="flow">{{ flow }}</p>
+        <form id="{{ mode }}-form" data-mode="{{ mode }}" novalidate>
+          <div class="field"><label for="{{ mode }}-email">Email</label><input id="{{ mode }}-email" name="email" type="email" placeholder="an@example.com" autocomplete="off" aria-describedby="{{ mode }}-email-error"><p class="field-error" id="{{ mode }}-email-error"></p></div>
+          <div class="field"><label for="{{ mode }}-password">Mật khẩu</label><input id="{{ mode }}-password" name="password" type="password" placeholder="Ít nhất 8 ký tự" autocomplete="new-password" aria-describedby="{{ mode }}-password-error"><p class="field-error" id="{{ mode }}-password-error"></p></div>
+          <div class="field"><label for="{{ mode }}-confirm">Xác nhận mật khẩu</label><input id="{{ mode }}-confirm" name="confirm" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" aria-describedby="{{ mode }}-confirm-error"><p class="field-error" id="{{ mode }}-confirm-error"></p></div>
+          <button class="submit" type="submit">Thử đăng ký <span aria-hidden="true">↗</span></button>
+        </form>
+        <div class="result" id="{{ mode }}-result" role="status" aria-live="polite"><div class="result-top"><span class="result-label">THỜI GIAN PHẢN HỒI</span><strong class="elapsed">— <small>ms</small></strong></div><p class="message">Chưa có lần thử. Chọn dữ liệu mẫu để bắt đầu.</p><p class="route"></p></div>
+      </article>
+      {% endfor %}
+    </section>
+    <aside class="panel insights"><div class="section-heading"><h2>So sánh & quan sát</h2><span class="tiny-tag">A / B</span></div><p class="hint">Trung bình của các lần nhập sai, cùng mức độ trễ. Lỗi kết nối không tính vào mẫu.</p><div id="summary" class="summary"></div><div class="notes"><h3>Đọc kết quả như thế nào?</h3><p><b>01 · Dữ liệu sai</b>Form B báo lỗi tại client, không gửi HTTP. Form A phải chờ server.</p><p><b>02 · Dữ liệu hợp lệ</b>Cả A và B đều gửi server để kiểm tra lại. Thời gian phản hồi có thể gần nhau.</p><p><b>03 · Phạm vi mô phỏng</b>Delay ở backend mô phỏng thời gian chờ, không phải phép đo WAN thật.</p></div><p class="ram-note"><b>Không cần database.</b> Chỉ lưu số liệu trong bộ nhớ trang. Không tạo tài khoản hoặc lưu mật khẩu.</p></aside>
+    <section class="panel history"><div class="section-heading"><h2>Kết quả thử nghiệm <span class="muted">/ Experiment log</span></h2><div class="history-actions"><button id="export" class="secondary" type="button">Xuất CSV</button><button id="clear" class="danger" type="button">Xóa kết quả</button></div></div><div class="table-wrap"><table><thead><tr><th>Lần</th><th>Form</th><th>Trễ mô phỏng</th><th>Nơi kiểm tra cuối</th><th>HTTP gửi</th><th>Kết quả</th><th>Phản hồi</th></tr></thead><tbody id="history-body"><tr id="empty"><td colspan="7">Chưa có kết quả. Thử cùng một dữ liệu trên cả hai form.</td></tr></tbody></table></div></section>
+  </section>
+  <footer><span>INT1405 · Architecting Latency Hiding</span><span>Đo từ submit đến cập nhật kết quả · Tải lại trang sẽ xóa bảng · Xuất CSV để giữ số liệu</span></footer>
+  <nav class="mobile-nav" aria-label="Khu vực Lab 1"><button class="active" data-view="server" aria-pressed="true">A · Server</button><button data-view="client" aria-pressed="false">B · Client</button><button data-view="history" aria-pressed="false">Kết quả</button><button data-view="insights" aria-pressed="false">So sánh</button></nav>
+</main>
+</body>
+</html>
